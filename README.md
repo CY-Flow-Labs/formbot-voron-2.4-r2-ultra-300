@@ -11,7 +11,7 @@
 **第一次組這款套件，可以照下面三個檢查點閱讀。**
 
 1. **鎖好機構後**，先量框架對角線、確認線軌滑動順暢，再核對兩條 A/B 皮帶的齒數與路徑。
-2. **第一次歸零前**，依板子版本核對接線，確認 X/Y 限位按下及放開時會切換，並確認 Cartographer 已完成初始化、可以讀值。
+2. **第一次歸零前**，用 `QUERY_ENDSTOPS` 確認 X、Y 限位放開時各自顯示 `open`，按下時對應軸顯示 `TRIGGERED`。依 Klipper 的單馬達測試逐顆核對馬達位置及方向，特別確認四顆 Z 馬達各自帶動預期的龍門角。確認 XY 運動正常後，再到床中央量噴嘴與床面的實際間隙，並核對 Cartographer 的有效距離。讀到 `inf` 代表沒有可用的距離值，此時先停下核對間隙。[Klipper 馬達檢查](https://www.klipper3d.org/Config_checks.html#verify-stepper-motors)
 3. **第一次試印時**，用單層片記下床網溫度、實際列印床溫與 Z offset。下文的 QGL 高差、行程及溫度是這台機器在各階段的紀錄，方便讀者與自己的結果對照。
 
 ### 9/23 起｜選型與購買內容
@@ -46,7 +46,7 @@
 | Cartographer 與線束 | 組裝時核對 M3 平頭鎖點、CAN 線、支撐鋼絲與固定件 Printed_Part_for_CAN_Cable_V1.2。本機探頭偏移 X 0、Y +20 mm。螺絲長度和安裝高度待實測補錄。 |
 | 熱端溫感 | 加熱棒實測約 12 Ω。另一對線在室溫約 101 kΩ，手溫下降至約 93 kΩ，接工具頭 TH0。11/20 取得 Formbot 對藍色 D 版 B3950 曲線的確認。早期討論過的 31865 DIP 最終位置待複核。 |
 | 工具頭 LED | 三顆 GRBW 燈已實測可設 50% 白光。購買明細沒有燈珠晶片料號。 |
-| 主板與馬達 | 六顆 TMC2209 裝在 M1、M2、M4、M5、M6、M7，M3、M8 留空。重裝時依 M8P V2.0 絲印對照 UART、DIAG、驅動方向及馬達接頭。 |
+| 主板與馬達 | 依本機 11/26 設定對照 M8P V2.0 板圖，X、Y 分別用 M1、M2；四顆 Z 依序為 **Z → M8、Z1 → M7、Z2 → M5、Z3 → M4**。M3、M6 留空。重裝時依絲印核對 UART、DIAG、驅動器方向與馬達接頭。[BTT 官方腳位表](https://github.com/bigtreetech/Manta-M8P/blob/master/V2.0/Firmware/generic-bigtreetech-manta-m8p-V2_0.cfg) |
 | 熱床 SSR 與溫感 | 11/18 追線確認 SSR 低壓控制接 HE1／PA1，床溫接 THB／PB1，床墊實測約 27–28 Ω。上述腳位是 Klipper 控制與感測對照。市電側另依完整電路圖核對保護接地、端子及 SSR 配線。 |
 | XY 限位 | X、Y 皆為常閉機械開關。若更動線束，先以 QUERY_ENDSTOPS 比較放開及按下的狀態，再驗證歸零。 |
 
@@ -86,12 +86,14 @@
 | minimum_cruise_ratio | 0.5 |
 | square_corner_velocity | 5 mm/s |
 
+**11/26 冷開機 Z 歸零紀錄。** 本機手動流程曾在床中央量到噴嘴間隙約 5 mm，靠近約 1 mm 後探頭回報 4.343 mm，隨後歸零成功。這是單次觀測。當天也重寫了本機的 `Z_SETUP_AUTO` 巨集，其 `GAP` 參數採床中央實測的噴嘴間隙；當日紀錄將新版自動流程列為待機旁驗證。
+
 待補實測包含冷開機後在 65°C 重建床網的首層結果、20 mm 方塊的 XYZ 尺寸、流量與壓力提前值、馬達電流額定值的表示方式，以及 Z 傳動實際齒數。11/26 另討論了原廠過濾器、多色擴充與自動斷電，這些仍屬改裝規劃。[Klipper 壓力提前校正](https://www.klipper3d.org/Pressure_Advance.html)
 
 ### 影音與原始紀錄索引
 
 - [組裝播放清單](https://www.youtube.com/playlist?list=PLXcVv43EZh9DzcPPF0IUVnpVdxQTQX8nE)
-- [組裝時參考的新版手冊影片](https://youtu.be/nUXnAp33F-E)
+- [StealthBurner 工具頭初步組裝](https://youtu.be/nUXnAp33F-E)
 - [電路手冊影片](https://youtu.be/QlRJuOgBb7Y)
 
 實機工作目錄名為 voron-recovery。11/18 連線與追線見 2026-11-18.md，校正與首印見 CALIBRATION_RESULTS.md，設定審查見 CONFIG_REVIEW.md。首印前後的操作紀錄另見 CALIBRATION_PLAN.md、PRE_PRINT_CHECKLIST.md、PLA_TEST_SETUP.md。這些檔名供持有原始工作目錄者查找。本篇依組裝者回報整理，未隨文附上原始設定、照片或可直接執行的 G-code。
@@ -105,7 +107,7 @@ This log follows the assembly and commissioning of one Taiwan-market 110 V print
 **If this is your first build of this kit, start with these three checkpoints.**
 
 1. **After assembling the frame**, measure its diagonals and check that the rail carriages move freely. Then check the tooth counts and routing of both A/B belts.
-2. **Before the first homing move**, check the wiring against the exact board revision. Confirm that both X/Y endstops change state when pressed and released, and that Cartographer has initialized and returns a reading.
+2. **Before the first homing move**, use `QUERY_ENDSTOPS` to check that each X/Y endstop reads `open` when released and that pressing it changes the corresponding axis to `TRIGGERED`. Follow Klipper’s individual motor test to verify each motor’s position and direction, including which gantry corner each Z motor moves. Once XY motion is verified, measure the physical nozzle-to-bed gap at the center of the bed and check the Cartographer probe’s usable range. If it reports `inf`, pause and check the gap before homing Z. [Klipper stepper motor checks](https://www.klipper3d.org/Config_checks.html#verify-stepper-motors)
 3. **For the first print**, use a single-layer test and record the bed temperature used for meshing, the bed temperature during printing and the Z offset. The QGL spreads, travel limits and temperatures below are dated observations from this machine for comparison with your own results.
 
 ### From 23 September | Kit selection and hardware
@@ -140,7 +142,7 @@ I used the Voron manual alongside Formbot’s build notes. Some Formbot illustra
 | Cartographer and harness | I checked the M3 flat-head mounting points, CAN cable, support wire and `Printed_Part_for_CAN_Cable_V1.2`. Probe offsets on this build were X 0 mm and Y +20 mm. Screw length and mounting height still need measurement. |
 | Hotend temperature sensing | The heater cartridge measured about 12 Ω. The thermistor pair measured about 101 kΩ at room temperature and fell to about 93 kΩ when warmed by hand. It connects to TH0 on the toolhead. On 20 November, Formbot confirmed the B3950 curve for the blue D version. The final 31865 DIP switch positions remain unverified. |
 | Toolhead LEDs | All three GRBW LEDs produced white light at 50%. The purchase record did not identify the LED chip. |
-| Controller and motors | The six TMC2209 drivers occupy M1, M2, M4, M5, M6 and M7. M3 and M8 are empty. On reassembly, check UART, DIAG, driver orientation and motor connectors against the M8P V2.0 silkscreen. |
+| Controller and motors | The 26 November configuration maps X and Y to M1 and M2 on the M8P V2.0. The four Z drivers are **Z → M8, Z1 → M7, Z2 → M5, Z3 → M4**. M3 and M6 are unused. On reassembly, check UART, DIAG, driver orientation and motor connectors against the board silkscreen. [BTT pin mapping](https://github.com/bigtreetech/Manta-M8P/blob/master/V2.0/Firmware/generic-bigtreetech-manta-m8p-V2_0.cfg) |
 | Bed SSR and thermistor | On 18 November I traced the low-voltage SSR control to HE1 / PA1 and the bed thermistor to THB / PB1. The bed heater measured about 27–28 Ω. For mains-side protective earth, terminals and SSR wiring, refer to the complete wiring diagram. |
 | XY endstops | Both axes use normally closed mechanical switches. After harness changes, compare released and pressed states with `QUERY_ENDSTOPS` before testing homing. |
 
@@ -180,12 +182,14 @@ These are the motion limits reported for that trial. Measurements of actual spee
 | `minimum_cruise_ratio` | 0.5 |
 | `square_corner_velocity` | 5 mm/s |
 
+**26 November cold-start Z homing test.** During a manual test, the measured nozzle-to-bed gap at the bed center was about 5 mm. After the gap was reduced by about 1 mm, the probe reported 4.343 mm and Z homing succeeded. These values describe a single test. The machine-specific `Z_SETUP_AUTO` macro was also revised that day. Its `GAP` parameter takes the measured nozzle-to-bed gap at the bed center. The 26 November log lists the revised automatic sequence as awaiting verification at the printer.
+
 Items still to verify include the first layer after a cold boot with a fresh 65°C mesh, the cube’s X/Y/Z dimensions, flow and pressure advance, the convention used for motor current ratings, and the installed Z drivetrain tooth counts. On 26 November we also discussed the stock filter, multicolor expansion and automatic power-off as future modifications. [Klipper pressure advance calibration](https://www.klipper3d.org/Pressure_Advance.html)
 
 ### Videos and original build records
 
 - [Assembly playlist](https://www.youtube.com/playlist?list=PLXcVv43EZh9DzcPPF0IUVnpVdxQTQX8nE)
-- [Updated manual video used during assembly](https://youtu.be/nUXnAp33F-E)
+- [StealthBurner toolhead initial assembly](https://youtu.be/nUXnAp33F-E)
 - [Wiring manual video](https://youtu.be/QlRJuOgBb7Y)
 
 The original working directory is named `voron-recovery`. In that directory, `2026-11-18.md` covers connectivity and wiring, `CALIBRATION_RESULTS.md` covers calibration and the first print, and `CONFIG_REVIEW.md` covers the configuration review. For the surrounding first-print work, see `CALIBRATION_PLAN.md`, `PRE_PRINT_CHECKLIST.md` and `PLA_TEST_SETUP.md`. This account is based on the builder’s reports. The original configuration, photos and executable G-code are kept separately.
