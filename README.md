@@ -1,5 +1,7 @@
 # Formbot Voron 2.4 R2 Ultra 300 | 組裝與調機紀錄 · Build and Tuning Log
 
+**[舊手機監控、AI 輔助切片與線料管理 · Phone monitoring and print workflow](WORKFLOW.md)**
+
 [繁體中文](#zh-tw) · [English](#english)
 
 <a id="zh-tw"></a>
